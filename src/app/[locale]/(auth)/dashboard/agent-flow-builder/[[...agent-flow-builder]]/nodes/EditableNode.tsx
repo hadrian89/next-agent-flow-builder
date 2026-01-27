@@ -16,7 +16,7 @@ export function EditableNode({ id, data }: any) {
       {editing ? (
         <input
           autoFocus
-          className="w-full text-black text-sm px-1 rounded"
+          className="w-full text-white text-sm px-1 rounded"
           value={label}
           onChange={(e) => setLabel(e.target.value)}
           onBlur={onBlur}
