@@ -1,4 +1,4 @@
-import React, { useCallback, useRef } from 'react';
+import React, { useCallback, useRef } from "react";
 import {
   Background,
   Controls,
@@ -8,17 +8,21 @@ import {
   addEdge,
   useReactFlow,
   ReactFlowProvider,
-} from '@xyflow/react';
+} from "@xyflow/react";
 
-import '@xyflow/react/dist/style.css';
-import {nodeTypes} from './nodeTypes';
+import "@xyflow/react/dist/style.css";
+import { nodeTypes } from "./nodeTypes";
+import { StartNode } from "./nodes/StartNode";
 
 const initialNodes = [
   {
-    id: '0',
-    type: 'input',
-    data: { label: 'Node' },
+    id: "start",
+    type: "start", // 👈 IMPORTANT
     position: { x: 0, y: 50 },
+    data: {
+      label: "Start",
+      config: {},
+    },
   },
 ];
 
@@ -28,7 +32,6 @@ const nodeOrigin = [0.5, 0];
 
 const AddNodeOnEdgeDrop = () => {
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
-
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
@@ -45,7 +48,7 @@ const AddNodeOnEdgeDrop = () => {
         // we need to remove the wrapper bounds, in order to get the correct position
         const id = getId();
         const { clientX, clientY } =
-          'changedTouches' in event ? event.changedTouches[0] : event;
+          "changedTouches" in event ? event.changedTouches[0] : event;
         const newNode = {
           id,
           position: screenToFlowPosition({
@@ -66,37 +69,72 @@ const AddNodeOnEdgeDrop = () => {
   );
 
   const onDragOver = useCallback((event: React.DragEvent) => {
-  event.preventDefault();
-  event.dataTransfer.dropEffect = "move";
-}, []);
-
-const onDrop = useCallback(
-  (event: React.DragEvent) => {
     event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+  }, []);
 
-    const type = event.dataTransfer.getData("application/reactflow");
-    if (!type) return;
+  const onDrop = useCallback(
+    (event: React.DragEvent) => {
+      event.preventDefault();
 
-    const position = screenToFlowPosition({
-      x: event.clientX,
-      y: event.clientY,
-    });
+      const type = event.dataTransfer.getData("application/reactflow");
+      if (!type) return;
 
-    const newNode = {
-      id: getId(),
-      type,
-      position,
-      data: { label: type.toUpperCase() },
-    };
+      const position = screenToFlowPosition({
+        x: event.clientX,
+        y: event.clientY,
+      });
 
-    setNodes((nds) => nds.concat(newNode));
-  },
-  [screenToFlowPosition]
-);
+      const newNode = {
+        id: getId(),
+        type,
+        position,
+        data: { label: type.toUpperCase() },
+      };
 
+      setNodes((nds) => nds.concat(newNode));
+    },
+    [screenToFlowPosition],
+  );
+
+  const isValidConnection = (conn: any) => {
+    // Tool rules
+    if (conn.target?.type === "tool" && conn.source?.type !== "agent") {
+      return false;
+    }
+
+    // Memory rules
+    if (conn.target?.type === "memory" && conn.source?.type !== "agent") {
+      return false;
+    }
+
+    if (conn.source?.type === "end") return false;
+
+    return true;
+  };
+
+  const createEditableNode = (id: string, position: any) => ({
+    id,
+    type: "editable",
+    position,
+    data: {
+      label: "Editable Node",
+      onChange: (nodeId: string, partial: any) => {
+        setNodes((nds) =>
+          nds.map((n) =>
+            n.id === nodeId ? { ...n, data: { ...n.data, ...partial } } : n,
+          ),
+        );
+      },
+    },
+  });
 
   return (
-    <div style={{ width: "100%", height: "100vh" }} className="wrapper" ref={reactFlowWrapper}>
+    <div
+      style={{ width: "100%", height: "100vh" }}
+      className="wrapper"
+      ref={reactFlowWrapper}
+    >
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -107,12 +145,13 @@ const onDrop = useCallback(
         fitView
         fitViewOptions={{ padding: 2 }}
         nodeOrigin={nodeOrigin}
-          nodeTypes={nodeTypes}
-  onDragOver={onDragOver}
-  onDrop={onDrop}
+        nodeTypes={nodeTypes}
+        onDragOver={onDragOver}
+        onDrop={onDrop}
+        isValidConnection={isValidConnection}
       >
         <Background />
-        <Controls/>
+        <Controls />
       </ReactFlow>
     </div>
   );

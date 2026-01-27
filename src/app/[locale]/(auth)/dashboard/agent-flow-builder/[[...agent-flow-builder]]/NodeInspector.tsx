@@ -8,18 +8,17 @@ export default function NodeInspector({ node, onUpdate }: any) {
       <h3 className="font-bold">{node.data.label}</h3>
 
       <input
-  className="border p-1 w-full"
-  value={node.data.config?.prompt || ""}
-  onChange={(e) =>
-    onUpdate(node.id, {
-      config: {
-        ...node.data.config,
-        prompt: e.target.value,
-      },
-    })
-  }
-/>
-
+        className="border p-1 w-full"
+        value={node.data.config?.prompt || ""}
+        onChange={(e) =>
+          onUpdate(node.id, {
+            config: {
+              ...node.data.config,
+              prompt: e.target.value,
+            },
+          })
+        }
+      />
     </aside>
   );
 }
